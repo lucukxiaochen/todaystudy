@@ -1,0 +1,1350 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>研究生每周例会工作进展汇报系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        // 配置Tailwind自定义主题
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#FF7D00',
+                        success: '#52C41A',
+                        warning: '#FAAD14',
+                        danger: '#FF4D4F',
+                        neutral: '#F5F5F5',
+                        'neutral-dark': '#262626'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .upload-hover {
+                @apply hover:border-primary hover:bg-primary/5 transition-all duration-300;
+            }
+            .card-hover {
+                @apply hover:shadow-lg hover:-translate-y-1 transition-all duration-300;
+            }
+            .editable:hover {
+                @apply bg-gray-50;
+            }
+            .editable-active {
+                @apply bg-gray-50 border border-primary/30;
+            }
+            .status-pulse {
+                animation: pulse 1.5s infinite;
+            }
+            @keyframes pulse {
+                0% { opacity: 1; }
+                50% { opacity: 0.6; }
+                100% { opacity: 1; }
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen flex flex-col">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-md sticky top-0 z-50 transition-custom">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-graduation-cap text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-primary">研究生每周例会汇报系统</h1>
+            </div>
+            <div class="hidden md:flex items-center space-x-4">
+                <div class="text-sm text-gray-600">
+                    <span id="current-date" class="font-medium"></span>
+                </div>
+                <div class="flex items-center px-3 py-1 bg-primary/10 rounded-full text-primary text-sm">
+                    <i class="fa fa-calendar-check-o mr-1"></i>
+                    <span id="meeting-week" class="editable" contenteditable="true">第1周例会</span>
+                </div>
+            </div>
+            <button class="md:hidden text-gray-600" id="mobile-menu-button">
+                <i class="fa fa-bars text-xl"></i>
+            </button>
+        </div>
+        <!-- 移动端菜单 -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <div class="container mx-auto px-4 py-2">
+                <div class="text-sm text-gray-600 py-2">
+                    <span id="mobile-current-date" class="font-medium"></span>
+                </div>
+                <div class="flex items-center px-3 py-1 bg-primary/10 rounded-full text-primary text-sm mb-2">
+                    <i class="fa fa-calendar-check-o mr-1"></i>
+                    <span id="mobile-meeting-week" class="editable" contenteditable="true">第38周例会</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区 -->
+    <main class="flex-grow container mx-auto px-4 py-6 md:py-8">
+        <!-- 保存提示 -->
+        <div id="save-notification" class="hidden bg-success/10 text-success text-sm p-3 rounded-lg mb-4 flex items-center justify-between">
+            <div class="flex items-center">
+                <i class="fa fa-check-circle mr-2"></i>
+                <span>更改已保存</span>
+            </div>
+            <button id="close-notification" class="text-success hover:text-success/80">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+
+        <!-- 实时同步提示 -->
+        <div class="bg-primary/5 text-primary text-sm p-2 rounded-lg mb-4 flex items-center">
+            <i class="fa fa-refresh fa-spin mr-2"></i>
+            <span>系统正在实时同步提交状态</span>
+        </div>
+
+        <!-- 本周例会信息卡片 - 可编辑 -->
+        <div class="bg-white rounded-xl shadow-sm p-5 mb-6 card-hover">
+            <div class="flex flex-col md:flex-row md:items-center justify-between">
+                <div>
+                    <h2 class="text-lg md:text-xl font-bold mb-1 editable" contenteditable="true">本周例会信息</h2>
+                    <div class="flex items-center text-gray-500 text-sm mt-2">
+                        <span>汇报截止时间：</span>
+                        <input type="datetime-local" id="deadline-picker" class="ml-2 p-1 border border-gray-200 rounded text-sm focus:outline-none focus:border-primary">
+                    </div>
+                </div>
+                <div class="mt-3 md:mt-0 flex items-center space-x-2">
+                    <div class="flex -space-x-2">
+                        <img src="https://picsum.photos/id/1001/40/40" alt="张明的头像" class="w-8 h-8 rounded-full border-2 border-white">
+                        <img src="https://picsum.photos/id/1002/40/40" alt="李华的头像" class="w-8 h-8 rounded-full border-2 border-white">
+                        <img src="https://picsum.photos/id/1003/40/40" alt="王芳的头像" class="w-8 h-8 rounded-full border-2 border-white">
+                        <img src="https://picsum.photos/id/1004/40/40" alt="赵伟的头像" class="w-8 h-8 rounded-full border-2 border-white">
+                        <img src="https://picsum.photos/id/1005/40/40" alt="陈静的头像" class="w-8 h-8 rounded-full border-2 border-white">
+                    </div>
+                    <span class="text-sm text-gray-600">5名研究生</span>
+                    <span class="bg-success/10 text-success text-xs px-2 py-1 rounded-full">
+                        <i class="fa fa-check-circle mr-1"></i>
+                        <span id="submitted-count">2</span>/5已提交
+                    </span>
+                </div>
+            </div>
+            <div class="mt-4 flex justify-end">
+                <button id="save-meeting-info" class="bg-primary text-white px-3 py-1 rounded text-sm hover:bg-primary/90 transition-all">
+                    <i class="fa fa-save mr-1"></i> 保存信息
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 左侧：学生选择和文件上传 -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- 学生选择 -->
+                <div class="bg-white rounded-xl shadow-sm p-5 card-hover">
+                    <h2 class="text-lg font-bold mb-4">请选择您的姓名</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <button class="student-btn p-3 border-2 border-gray-200 rounded-lg flex flex-col items-center hover:border-primary hover:bg-primary/5 transition-all" data-id="1" data-name="张明">
+                            <img src="https://picsum.photos/id/1001/60/60" alt="张明的头像" class="w-14 h-14 rounded-full mb-2">
+                            <span class="font-medium">张明</span>
+                        </button>
+                        <button class="student-btn p-3 border-2 border-gray-200 rounded-lg flex flex-col items-center hover:border-primary hover:bg-primary/5 transition-all" data-id="2" data-name="李华">
+                            <img src="https://picsum.photos/id/1002/60/60" alt="李华的头像" class="w-14 h-14 rounded-full mb-2">
+                            <span class="font-medium">李华</span>
+                        </button>
+                        <button class="student-btn p-3 border-2 border-gray-200 rounded-lg flex flex-col items-center hover:border-primary hover:bg-primary/5 transition-all" data-id="3" data-name="王芳">
+                            <img src="https://picsum.photos/id/1003/60/60" alt="王芳的头像" class="w-14 h-14 rounded-full mb-2">
+                            <span class="font-medium">王芳</span>
+                        </button>
+                        <button class="student-btn p-3 border-2 border-gray-200 rounded-lg flex flex-col items-center hover:border-primary hover:bg-primary/5 transition-all" data-id="4" data-name="赵伟">
+                            <img src="https://picsum.photos/id/1004/60/60" alt="赵伟的头像" class="w-14 h-14 rounded-full mb-2">
+                            <span class="font-medium">赵伟</span>
+                        </button>
+                        <button class="student-btn p-3 border-2 border-gray-200 rounded-lg flex flex-col items-center hover:border-primary hover:bg-primary/5 transition-all" data-id="5" data-name="陈静">
+                            <img src="https://picsum.photos/id/1005/60/60" alt="陈静的头像" class="w-14 h-14 rounded-full mb-2">
+                            <span class="font-medium">陈静</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 文件上传区域 -->
+                <div class="bg-white rounded-xl shadow-sm p-5 card-hover">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-bold">上传本周工作进展</h2>
+                        <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full">支持PDF、Word、Excel、ZIP、RAR格式</span>
+                    </div>
+                    
+                    <div id="upload-container" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center upload-hover">
+                        <input type="file" id="file-upload" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.7z,.tar,.gz">
+                        <i class="fa fa-cloud-upload text-4xl text-gray-400 mb-3"></i>
+                        <h3 class="text-gray-700 font-medium mb-1">拖放文件到此处或点击上传</h3>
+                        <p class="text-gray-500 text-sm mb-4">最大文件大小：10MB</p>
+                        <button id="upload-button" class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary/90 transition-all">
+                            <i class="fa fa-file-text-o mr-1"></i> 选择文件
+                        </button>
+                    </div>
+
+                    <!-- 上传进度 -->
+                    <div id="upload-progress" class="hidden mt-4">
+                        <div class="flex justify-between text-sm mb-1">
+                            <span id="progress-filename">document.pdf</span>
+                            <span id="progress-percentage">35%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div id="progress-bar" class="bg-primary h-2 rounded-full" style="width: 35%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 上传成功提示 -->
+                    <div id="upload-success" class="hidden mt-4 p-3 bg-success/10 border border-success/20 rounded-lg flex items-center">
+                        <i class="fa fa-check-circle text-success text-xl mr-2"></i>
+                        <div>
+                            <p class="font-medium text-success">文件上传成功</p>
+                            <p class="text-sm text-gray-600" id="success-filename">本周工作进展汇报.pdf</p>
+                        </div>
+                    </div>
+
+                    <!-- 上传失败提示 -->
+                    <div id="upload-error" class="hidden mt-4 p-3 bg-danger/10 border border-danger/20 rounded-lg flex items-center">
+                        <i class="fa fa-exclamation-circle text-danger text-xl mr-2"></i>
+                        <div>
+                            <p class="font-medium text-danger">文件上传失败</p>
+                            <p class="text-sm text-gray-600">请检查文件格式和大小，重试一次</p>
+                        </div>
+                    </div>
+
+                    <!-- 已提交提示 -->
+                    <div id="already-submitted" class="hidden mt-4 p-3 bg-warning/10 border border-warning/20 rounded-lg flex items-center">
+                        <i class="fa fa-info-circle text-warning text-xl mr-2"></i>
+                        <div>
+                            <p class="font-medium text-warning">已提交成功</p>
+                            <p class="text-sm text-gray-600">您已完成本次汇报提交，无需重复上传</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 已上传文件列表 -->
+                <div class="bg-white rounded-xl shadow-sm p-5 card-hover">
+                    <h2 class="text-lg font-bold mb-4">已上传的工作进展</h2>
+                    
+                    <div id="files-list" class="space-y-3">
+                        <!-- 示例文件项 -->
+                        <div class="file-item p-3 border border-gray-100 rounded-lg flex justify-between items-center hover:border-primary/30 hover:bg-primary/5 transition-all">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded bg-primary/10 flex items-center justify-center text-primary mr-3">
+                                    <i class="fa fa-file-pdf-o"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium">张明-第38周工作进展.pdf</p>
+                                    <p class="text-xs text-gray-500">上传于 2025-09-19 09:45</p>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-500 hover:text-primary transition-all download-btn" title="下载">
+                                    <i class="fa fa-download"></i>
+                                </button>
+                                <button class="text-gray-500 hover:text-danger transition-all delete-btn" title="删除">
+                                    <i class="fa fa-trash-o"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="file-item p-3 border border-gray-100 rounded-lg flex justify-between items-center hover:border-primary/30 hover:bg-primary/5 transition-all">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded bg-primary/10 flex items-center justify-center text-primary mr-3">
+                                    <i class="fa fa-file-zip-o"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium">李华-第38周工作进展.zip</p>
+                                    <p class="text-xs text-gray-500">上传于 2025-09-19 10:12</p>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-500 hover:text-primary transition-all download-btn" title="下载">
+                                    <i class="fa fa-download"></i>
+                                </button>
+                                <button class="text-gray-500 hover:text-danger transition-all delete-btn" title="删除">
+                                    <i class="fa fa-trash-o"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 空状态 -->
+                    <div id="empty-state" class="py-10 text-center hidden">
+                        <i class="fa fa-folder-open-o text-4xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-500">暂无上传的文件</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：信息和状态 - 可编辑 -->
+            <div class="space-y-6">
+                <!-- 本周汇报要求 - 可编辑 -->
+                <div class="bg-white rounded-xl shadow-sm p-5 card-hover">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-lg font-bold flex items-center">
+                            <i class="fa fa-list-alt text-primary mr-2"></i>
+                            本周汇报要求
+                        </h2>
+                        <button class="edit-section-btn text-gray-500 hover:text-primary" data-section="requirements">
+                            <i class="fa fa-pencil"></i>
+                        </button>
+                    </div>
+                    <ul id="report-requirements" class="space-y-2 text-gray-600 text-sm">
+                        <li class="flex items-start editable-item">
+                            <i class="fa fa-check-circle text-secondary mt-1 mr-2"></i>
+                            <span contenteditable="false">完成上周计划的研究任务总结</span>
+                        </li>
+                        <li class="flex items-start editable-item">
+                            <i class="fa fa-check-circle text-secondary mt-1 mr-2"></i>
+                            <span contenteditable="false">遇到的问题及解决方案</span>
+                        </li>
+                        <li class="flex items-start editable-item">
+                            <i class="fa fa-check-circle text-secondary mt-1 mr-2"></i>
+                            <span contenteditable="false">下周工作计划安排</span>
+                        </li>
+                        <li class="flex items-start editable-item">
+                            <i class="fa fa-check-circle text-secondary mt-1 mr-2"></i>
+                            <span contenteditable="false">需要导师协助解决的问题</span>
+                        </li>
+                    </ul>
+                    <div class="mt-3 pt-3 border-t border-gray-100 flex justify-between">
+                        <button class="add-item-btn text-sm text-primary hover:text-primary/80" data-section="requirements">
+                            <i class="fa fa-plus-circle mr-1"></i> 添加项
+                        </button>
+                        <button class="save-section-btn text-sm bg-primary text-white px-3 py-1 rounded hidden" data-section="requirements">
+                            <i class="fa fa-save mr-1"></i> 保存
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 提交状态 -->
+                <div class="bg-white rounded-xl shadow-sm p-5 card-hover">
+                    <h2 class="text-lg font-bold mb-3 flex items-center">
+                        <i class="fa fa-bar-chart text-primary mr-2"></i>
+                        提交状态
+                    </h2>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <img src="https://picsum.photos/id/1001/30/30" alt="张明的头像" class="w-6 h-6 rounded-full mr-2">
+                                <span class="text-sm">张明</span>
+                            </div>
+                            <span class="text-xs bg-success/10 text-success px-2 py-0.5 rounded-full status-indicator" data-id="1">已提交</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <img src="https://picsum.photos/id/1002/30/30" alt="李华的头像" class="w-6 h-6 rounded-full mr-2">
+                                <span class="text-sm">李华</span>
+                            </div>
+                            <span class="text-xs bg-success/10 text-success px-2 py-0.5 rounded-full status-indicator" data-id="2">已提交</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <img src="https://picsum.photos/id/1003/30/30" alt="王芳的头像" class="w-6 h-6 rounded-full mr-2">
+                                <span class="text-sm">王芳</span>
+                            </div>
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full status-indicator" data-id="3">未提交</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <img src="https://picsum.photos/id/1004/30/30" alt="赵伟的头像" class="w-6 h-6 rounded-full mr-2">
+                                <span class="text-sm">赵伟</span>
+                            </div>
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full status-indicator" data-id="4">未提交</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <img src="https://picsum.photos/id/1005/30/30" alt="陈静的头像" class="w-6 h-6 rounded-full mr-2">
+                                <span class="text-sm">陈静</span>
+                            </div>
+                            <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full status-indicator" data-id="5">未提交</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div id="submission-progress-bar" class="bg-primary h-2 rounded-full" style="width: 40%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1 text-right" id="submission-percentage">40% 的学生已提交</p>
+                    </div>
+                </div>
+
+                <!-- 会议安排 - 可编辑 -->
+                <div class="bg-white rounded-xl shadow-sm p-5 card-hover">
+                    <div class="flex justify-between items-center mb-3">
+                        <h2 class="text-lg font-bold flex items-center">
+                            <i class="fa fa-calendar text-primary mr-2"></i>
+                            会议安排
+                        </h2>
+                        <button class="edit-section-btn text-gray-500 hover:text-primary" data-section="meeting">
+                            <i class="fa fa-pencil"></i>
+                        </button>
+                    </div>
+                    <div id="meeting-details" class="bg-primary/5 rounded-lg p-3 mb-3">
+                        <div class="flex items-center text-sm mb-1 editable-item">
+                            <i class="fa fa-clock-o text-primary mr-2"></i>
+                            <span>会议时间：</span>
+                            <input type="datetime-local" id="meeting-time-picker" class="ml-2 p-1 border border-gray-200 rounded text-sm focus:outline-none focus:border-primary">
+                            <span id="meeting-time-display" class="ml-2">2025年9月22日 14:00-16:00</span>
+                        </div>
+                        <div class="flex items-center text-sm editable-item">
+                            <i class="fa fa-map-marker text-primary mr-2"></i>
+                            <span contenteditable="false">会议地点：科研楼302会议室</span>
+                        </div>
+                    </div>
+                    <h3 class="font-medium text-sm mb-2">会议议程</h3>
+                    <ul id="meeting-agenda" class="space-y-1 text-sm text-gray-600">
+                        <li class="flex items-start editable-item">
+                            <span class="text-primary mr-2">1.</span>
+                            <span contenteditable="false">上周工作进展汇报（每人10分钟）</span>
+                        </li>
+                        <li class="flex items-start editable-item">
+                            <span class="text-primary mr-2">2.</span>
+                            <span contenteditable="false">研究中遇到的问题讨论</span>
+                        </li>
+                        <li class="flex items-start editable-item">
+                            <span class="text-primary mr-2">3.</span>
+                            <span contenteditable="false">下周工作计划确定</span>
+                        </li>
+                        <li class="flex items-start editable-item">
+                            <span class="text-primary mr-2">4.</span>
+                            <span contenteditable="false">导师指导与建议</span>
+                        </li>
+                    </ul>
+                    <div class="mt-3 pt-3 border-t border-gray-100 flex justify-between">
+                        <button class="add-item-btn text-sm text-primary hover:text-primary/80" data-section="agenda">
+                            <i class="fa fa-plus-circle mr-1"></i> 添加议程
+                        </button>
+                        <button class="save-section-btn text-sm bg-primary text-white px-3 py-1 rounded hidden" data-section="meeting">
+                            <i class="fa fa-save mr-1"></i> 保存
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t mt-8 py-4">
+        <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+            <p>研究生每周例会工作进展汇报系统 © 2025</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // 设置当前日期
+        const setCurrentDate = () => {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            const dateString = now.toLocaleDateString('zh-CN', options);
+            document.getElementById('current-date').textContent = dateString;
+            document.getElementById('mobile-current-date').textContent = dateString;
+            
+            // 设置当前周数（简化处理）
+            const weekNumber = Math.ceil((now - new Date(now.getFullYear(), 0, 1)) / (1000 * 60 * 60 * 24 * 7));
+            
+            // 如果没有设置过周数，则初始化
+            if (!localStorage.getItem('meetingWeek')) {
+                localStorage.setItem('meetingWeek', `第${weekNumber}周例会`);
+            }
+            
+            // 从本地存储加载周数
+            const savedWeek = localStorage.getItem('meetingWeek');
+            document.getElementById('meeting-week').textContent = savedWeek;
+            document.getElementById('mobile-meeting-week').textContent = savedWeek;
+        };
+        
+        // 移动端菜单切换
+        const setupMobileMenu = () => {
+            const button = document.getElementById('mobile-menu-button');
+            const menu = document.getElementById('mobile-menu');
+            
+            button.addEventListener('click', () => {
+                menu.classList.toggle('hidden');
+            });
+        };
+        
+        // 学生选择功能
+        const setupStudentSelection = () => {
+            const buttons = document.querySelectorAll('.student-btn');
+            let selectedButton = null;
+            
+            // 从本地存储加载已选择的学生
+            const savedStudentId = localStorage.getItem('selectedStudentId');
+            if (savedStudentId) {
+                const savedButton = document.querySelector(`.student-btn[data-id="${savedStudentId}"]`);
+                if (savedButton) {
+                    savedButton.classList.remove('border-gray-200');
+                    savedButton.classList.add('border-primary', 'bg-primary/5');
+                    selectedButton = savedButton;
+                }
+            }
+            
+            buttons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // 移除之前选中的样式
+                    if (selectedButton) {
+                        selectedButton.classList.remove('border-primary', 'bg-primary/5');
+                        selectedButton.classList.add('border-gray-200');
+                    }
+                    
+                    // 设置当前选中的样式
+                    button.classList.remove('border-gray-200');
+                    button.classList.add('border-primary', 'bg-primary/5');
+                    selectedButton = button;
+                    
+                    // 保存选中的学生信息
+                    const studentId = button.getAttribute('data-id');
+                    localStorage.setItem('selectedStudentId', studentId);
+                    
+                    // 检查该学生是否已提交
+                    checkStudentSubmittedStatus(studentId);
+                });
+            });
+            
+            // 初始检查已选学生的提交状态
+            if (savedStudentId) {
+                checkStudentSubmittedStatus(savedStudentId);
+            }
+        };
+        
+        // 检查学生提交状态
+        const checkStudentSubmittedStatus = (studentId) => {
+            const submissionStatus = getSubmissionStatus();
+            const uploadContainer = document.getElementById('upload-container');
+            const uploadButton = document.getElementById('upload-button');
+            const alreadySubmitted = document.getElementById('already-submitted');
+            
+            if (submissionStatus[studentId]) {
+                // 已提交，隐藏上传区域，显示已提交提示
+                uploadContainer.classList.add('hidden');
+                uploadButton.classList.add('hidden');
+                alreadySubmitted.classList.remove('hidden');
+            } else {
+                // 未提交，显示上传区域，隐藏提示
+                uploadContainer.classList.remove('hidden');
+                uploadButton.classList.remove('hidden');
+                alreadySubmitted.classList.add('hidden');
+            }
+        };
+        
+        // 获取提交状态
+        const getSubmissionStatus = () => {
+            const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+            const statusKey = `submissionStatus_week${weekNumber}`;
+            const savedStatus = localStorage.getItem(statusKey);
+            return savedStatus ? JSON.parse(savedStatus) : {};
+        };
+        
+        // 更新提交状态并实时同步
+        const updateSubmissionStatus = (studentId, submitted = true) => {
+            const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+            const statusKey = `submissionStatus_week${weekNumber}`;
+            const status = getSubmissionStatus();
+            
+            // 仅当状态发生变化时才更新
+            if (status[studentId] !== submitted) {
+                status[studentId] = submitted;
+                localStorage.setItem(statusKey, JSON.stringify(status));
+                
+                // 触发存储事件以通知其他打开的标签页
+                const event = new Event('storage');
+                window.dispatchEvent(event);
+                
+                // 更新UI显示并添加动画效果
+                updateStudentStatusDisplay(true);
+            }
+        };
+        
+        // 文件上传功能
+        const setupFileUpload = () => {
+            const fileInput = document.getElementById('file-upload');
+            const uploadButton = document.getElementById('upload-button');
+            const uploadContainer = document.getElementById('upload-container');
+            const uploadProgress = document.getElementById('upload-progress');
+            const progressBar = document.getElementById('progress-bar');
+            const progressPercentage = document.getElementById('progress-percentage');
+            const progressFilename = document.getElementById('progress-filename');
+            const uploadSuccess = document.getElementById('upload-success');
+            const uploadError = document.getElementById('upload-error');
+            const successFilename = document.getElementById('success-filename');
+            const filesList = document.getElementById('files-list');
+            const emptyState = document.getElementById('empty-state');
+            const submittedCount = document.getElementById('submitted-count');
+            const alreadySubmitted = document.getElementById('already-submitted');
+            
+            // 检查是否有已上传文件，设置空状态
+            const checkEmptyState = () => {
+                if (filesList.children.length === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                }
+            };
+            
+            // 从本地存储加载文件列表
+            const loadFilesFromStorage = () => {
+                const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                const filesKey = `uploadedFiles_week${weekNumber}`;
+                const savedFiles = localStorage.getItem(filesKey);
+                
+                if (savedFiles) {
+                    const files = JSON.parse(savedFiles);
+                    filesList.innerHTML = ''; // 清空现有列表
+                    
+                    files.forEach(file => {
+                        // 创建文件项元素
+                        const fileItem = document.createElement('div');
+                        fileItem.className = 'file-item p-3 border border-gray-100 rounded-lg flex justify-between items-center hover:border-primary/30 hover:bg-primary/5 transition-all';
+                        fileItem.innerHTML = `
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded bg-primary/10 flex items-center justify-center text-primary mr-3">
+                                    <i class="fa ${file.icon}"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium">${file.name}</p>
+                                    <p class="text-xs text-gray-500">上传于 ${file.time}</p>
+                                </div>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-500 hover:text-primary transition-all download-btn" title="下载">
+                                    <i class="fa fa-download"></i>
+                                </button>
+                                <button class="text-gray-500 hover:text-danger transition-all delete-btn" title="删除">
+                                    <i class="fa fa-trash-o"></i>
+                                </button>
+                            </div>
+                        `;
+                        
+                        // 添加到列表
+                        filesList.prepend(fileItem);
+                        
+                        // 添加删除事件
+                        fileItem.querySelector('.delete-btn').addEventListener('click', () => {
+                            const fileName = file.name;
+                            const studentId = file.studentId;
+                            
+                            fileItem.remove();
+                            checkEmptyState();
+                            saveFilesToStorage();
+                            
+                            // 即使删除文件，提交状态仍保持已提交
+                            console.log(`文件 ${fileName} 已删除，但提交状态保持不变`);
+                        });
+                        
+                        // 添加下载事件（模拟）
+                        fileItem.querySelector('.download-btn').addEventListener('click', () => {
+                            const fileName = fileItem.querySelector('p.font-medium').textContent;
+                            alert(`正在下载文件: ${fileName}`);
+                        });
+                    });
+                    
+                    checkEmptyState();
+                }
+            };
+            
+            // 保存文件列表到本地存储
+            const saveFilesToStorage = () => {
+                const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                const filesKey = `uploadedFiles_week${weekNumber}`;
+                const files = [];
+                
+                document.querySelectorAll('.file-item').forEach(item => {
+                    const name = item.querySelector('p.font-medium').textContent;
+                    const time = item.querySelector('p.text-xs').textContent.replace('上传于 ', '');
+                    const iconClass = item.querySelector('.fa').className;
+                    const studentId = localStorage.getItem('selectedStudentId');
+                    
+                    files.push({
+                        name,
+                        time,
+                        icon: iconClass,
+                        studentId: studentId
+                    });
+                });
+                
+                localStorage.setItem(filesKey, JSON.stringify(files));
+            };
+            
+            // 初始检查
+            checkEmptyState();
+            
+            // 点击上传按钮触发文件选择
+            uploadButton.addEventListener('click', () => {
+                // 检查是否已选择学生
+                const selectedStudentId = localStorage.getItem('selectedStudentId');
+                if (!selectedStudentId) {
+                    alert('请先选择您的姓名');
+                    return;
+                }
+                
+                // 检查是否已提交
+                const submissionStatus = getSubmissionStatus();
+                if (submissionStatus[selectedStudentId]) {
+                    alert('您已完成提交，无需重复上传');
+                    return;
+                }
+                
+                fileInput.click();
+            });
+            
+            // 拖放功能
+            uploadContainer.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadContainer.classList.add('border-primary', 'bg-primary/5');
+            });
+            
+            uploadContainer.addEventListener('dragleave', () => {
+                uploadContainer.classList.remove('border-primary', 'bg-primary/5');
+            });
+            
+            uploadContainer.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadContainer.classList.remove('border-primary', 'bg-primary/5');
+                
+                // 检查是否已选择学生
+                const selectedStudentId = localStorage.getItem('selectedStudentId');
+                if (!selectedStudentId) {
+                    alert('请先选择您的姓名');
+                    return;
+                }
+                
+                // 检查是否已提交
+                const submissionStatus = getSubmissionStatus();
+                if (submissionStatus[selectedStudentId]) {
+                    alert('您已完成提交，无需重复上传');
+                    return;
+                }
+                
+                if (e.dataTransfer.files.length) {
+                    handleFileUpload(e.dataTransfer.files[0]);
+                }
+            });
+            
+            // 文件选择变化时处理
+            fileInput.addEventListener('change', () => {
+                if (fileInput.files.length) {
+                    handleFileUpload(fileInput.files[0]);
+                }
+            });
+            
+            // 处理文件上传
+            const handleFileUpload = (file) => {
+                // 检查是否已选择学生
+                const selectedStudentId = localStorage.getItem('selectedStudentId');
+                if (!selectedStudentId) {
+                    showError('请先选择您的姓名');
+                    return;
+                }
+                
+                // 检查是否已提交
+                const submissionStatus = getSubmissionStatus();
+                if (submissionStatus[selectedStudentId]) {
+                    showError('您已完成提交，无需重复上传');
+                    return;
+                }
+                
+                // 检查文件类型（支持压缩包）
+                const allowedTypes = [
+                    'application/pdf', 
+                    'application/msword', 
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'application/vnd.ms-excel',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'application/zip',
+                    'application/x-rar-compressed',
+                    'application/x-7z-compressed',
+                    'application/x-tar',
+                    'application/gzip'
+                ];
+                
+                if (!allowedTypes.includes(file.type)) {
+                    showError('不支持的文件类型，请上传PDF、Word、Excel或压缩包文件');
+                    return;
+                }
+                
+                // 检查文件大小
+                if (file.size > 10 * 1024 * 1024) { // 10MB
+                    showError('文件过大，请上传不超过10MB的文件');
+                    return;
+                }
+                
+                // 显示上传进度
+                showProgress(file);
+                
+                // 模拟上传进度
+                simulateUploadProgress(file, selectedStudentId);
+            };
+            
+            // 显示上传进度
+            const showProgress = (file) => {
+                uploadProgress.classList.remove('hidden');
+                uploadSuccess.classList.add('hidden');
+                uploadError.classList.add('hidden');
+                progressFilename.textContent = file.name;
+                progressBar.style.width = '0%';
+                progressPercentage.textContent = '0%';
+            };
+            
+            // 显示上传成功
+            const showSuccess = (file, studentId, studentName) => {
+                uploadProgress.classList.add('hidden');
+                uploadSuccess.classList.remove('hidden');
+                uploadError.classList.add('hidden');
+                successFilename.textContent = file.name;
+                
+                // 添加到文件列表
+                addFileToLis(file, studentId, studentName);
+                
+                // 更新提交状态（一旦提交，永久保持）
+                updateSubmissionStatus(studentId, true);
+                
+                // 隐藏上传区域，显示已提交提示
+                document.getElementById('upload-container').classList.add('hidden');
+                document.getElementById('upload-button').classList.add('hidden');
+                alreadySubmitted.classList.remove('hidden');
+                
+                // 保存到本地存储
+                saveFilesToStorage();
+            };
+            
+            // 显示上传错误
+            const showError = (message) => {
+                uploadProgress.classList.add('hidden');
+                uploadSuccess.classList.add('hidden');
+                uploadError.classList.remove('hidden');
+                uploadError.querySelector('p:last-child').textContent = message;
+            };
+            
+            // 模拟上传进度
+            const simulateUploadProgress = (file, studentId) => {
+                // 获取学生姓名
+                const studentName = document.querySelector(`.student-btn[data-id="${studentId}"]`).getAttribute('data-name');
+                
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 10;
+                    if (progress >= 100) {
+                        progress = 100;
+                        clearInterval(interval);
+                        // 模拟成功上传
+                        setTimeout(() => {
+                            showSuccess(file, studentId, studentName);
+                        }, 500);
+                    }
+                    progressBar.style.width = `${progress}%`;
+                    progressPercentage.textContent = `${Math.round(progress)}%`;
+                }, 300);
+            };
+            
+            // 添加文件到列表
+            const addFileToLis = (file, studentId, studentName) => {
+                // 获取当前周数
+                const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                
+                // 创建文件名
+                const fileExt = file.name.split('.').pop().toLowerCase();
+                const fileName = `${studentName}-第${weekNumber}周工作进展.${fileExt}`;
+                
+                // 确定文件图标
+                let fileIcon = 'fa-file-o';
+                if (file.type.includes('pdf')) {
+                    fileIcon = 'fa-file-pdf-o';
+                } else if (file.type.includes('word')) {
+                    fileIcon = 'fa-file-word-o';
+                } else if (file.type.includes('excel')) {
+                    fileIcon = 'fa-file-excel-o';
+                } else if (file.type.includes('zip') || file.type.includes('rar') || file.type.includes('7z') || file.type.includes('tar') || file.type.includes('gzip')) {
+                    fileIcon = 'fa-file-zip-o';
+                }
+                
+                // 获取当前时间
+                const now = new Date();
+                const timeString = now.toLocaleDateString() + ' ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                
+                // 创建文件项元素
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item p-3 border border-gray-100 rounded-lg flex justify-between items-center hover:border-primary/30 hover:bg-primary/5 transition-all';
+                fileItem.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 rounded bg-primary/10 flex items-center justify-center text-primary mr-3">
+                            <i class="fa ${fileIcon}"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium">${fileName}</p>
+                            <p class="text-xs text-gray-500">上传于 ${timeString}</p>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button class="text-gray-500 hover:text-primary transition-all download-btn" title="下载">
+                            <i class="fa fa-download"></i>
+                        </button>
+                        <button class="text-gray-500 hover:text-danger transition-all delete-btn" title="删除">
+                            <i class="fa fa-trash-o"></i>
+                        </button>
+                    </div>
+                `;
+                
+                // 添加到列表
+                filesList.prepend(fileItem);
+                checkEmptyState();
+                
+                // 添加删除事件
+                fileItem.querySelector('.delete-btn').addEventListener('click', () => {
+                    fileItem.remove();
+                    checkEmptyState();
+                    saveFilesToStorage();
+                    
+                    // 即使删除文件，提交状态仍保持已提交
+                    console.log(`文件 ${fileName} 已删除，但提交状态保持不变`);
+                });
+                
+                // 添加下载事件（模拟）
+                fileItem.querySelector('.download-btn').addEventListener('click', () => {
+                    alert(`正在下载文件: ${fileName}`);
+                });
+            };
+            
+            // 初始加载文件
+            loadFilesFromStorage();
+        };
+        
+        // 更新学生状态显示，添加动画效果
+        const updateStudentStatusDisplay = (withAnimation = false) => {
+            const submissionStatus = getSubmissionStatus();
+            const statusElements = document.querySelectorAll('.status-indicator');
+            const submittedCount = document.getElementById('submitted-count');
+            const progressBar = document.getElementById('submission-progress-bar');
+            const percentageText = document.getElementById('submission-percentage');
+            
+            // 计算已提交人数
+            let count = 0;
+            for (const id in submissionStatus) {
+                if (submissionStatus[id]) {
+                    count++;
+                }
+            }
+            
+            // 更新计数显示
+            submittedCount.textContent = count;
+            
+            // 更新进度条
+            if (progressBar) {
+                const percentage = (count / 5) * 100;
+                
+                // 添加动画效果
+                if (withAnimation) {
+                    progressBar.style.transition = 'width 0.5s ease-in-out';
+                } else {
+                    progressBar.style.transition = 'none';
+                }
+                
+                progressBar.style.width = `${percentage}%`;
+                percentageText.textContent = `${percentage.toFixed(0)}% 的学生已提交`;
+            }
+            
+            // 更新每个学生的状态显示
+            statusElements.forEach(el => {
+                const studentId = el.getAttribute('data-id');
+                
+                if (submissionStatus[studentId]) {
+                    // 添加动画效果
+                    if (withAnimation && el.textContent !== '已提交') {
+                        el.classList.add('status-pulse');
+                        setTimeout(() => {
+                            el.classList.remove('status-pulse');
+                        }, 1500);
+                    }
+                    
+                    el.className = 'text-xs bg-success/10 text-success px-2 py-0.5 rounded-full status-indicator';
+                    el.textContent = '已提交';
+                } else {
+                    el.className = 'text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full status-indicator';
+                    el.textContent = '未提交';
+                }
+                
+                el.setAttribute('data-id', studentId);
+            });
+        };
+        
+        // 设置可编辑功能
+        const setupEditableSections = () => {
+            const deadlinePicker = document.getElementById('deadline-picker');
+            const meetingTimePicker = document.getElementById('meeting-time-picker');
+            const meetingTimeDisplay = document.getElementById('meeting-time-display');
+            const saveMeetingInfoBtn = document.getElementById('save-meeting-info');
+            const editButtons = document.querySelectorAll('.edit-section-btn');
+            const saveButtons = document.querySelectorAll('.save-section-btn');
+            const addItemButtons = document.querySelectorAll('.add-item-btn');
+            const saveNotification = document.getElementById('save-notification');
+            const closeNotification = document.getElementById('close-notification');
+            const meetingWeekElements = [
+                document.getElementById('meeting-week'),
+                document.getElementById('mobile-meeting-week')
+            ];
+            
+            // 设置默认截止时间
+            const setDefaultDeadline = () => {
+                const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                const deadlineKey = `submissionDeadline_week${weekNumber}`;
+                const savedDeadline = localStorage.getItem(deadlineKey);
+                
+                if (savedDeadline) {
+                    deadlinePicker.value = savedDeadline;
+                } else {
+                    // 默认设置为当前日期加2天，下午6点
+                    const defaultDate = new Date();
+                    defaultDate.setDate(defaultDate.getDate() + 2);
+                    defaultDate.setHours(18, 0, 0, 0);
+                    deadlinePicker.value = defaultDate.toISOString().slice(0, 16);
+                    localStorage.setItem(deadlineKey, deadlinePicker.value);
+                }
+            };
+            
+            // 设置默认会议时间
+            const setDefaultMeetingTime = () => {
+                const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                const meetingKey = `meetingTime_week${weekNumber}`;
+                const savedMeetingTime = localStorage.getItem(meetingKey);
+                
+                if (savedMeetingTime) {
+                    meetingTimePicker.value = savedMeetingTime;
+                    formatMeetingTime(savedMeetingTime);
+                } else {
+                    // 默认设置为当前日期加3天，下午2点到4点
+                    const defaultDate = new Date();
+                    defaultDate.setDate(defaultDate.getDate() + 3);
+                    defaultDate.setHours(14, 0, 0, 0);
+                    meetingTimePicker.value = defaultDate.toISOString().slice(0, 16);
+                    localStorage.setItem(meetingKey, meetingTimePicker.value);
+                    formatMeetingTime(meetingTimePicker.value);
+                }
+            };
+            
+            // 格式化会议时间显示
+            const formatMeetingTime = (datetimeValue) => {
+                if (!datetimeValue) return;
+                
+                const date = new Date(datetimeValue);
+                const options = { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric', 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                };
+                
+                // 计算结束时间（默认2小时后）
+                const endDate = new Date(date);
+                endDate.setHours(endDate.getHours() + 2);
+                const endOptions = { hour: '2-digit', minute: '2-digit' };
+                
+                const formattedStart = date.toLocaleString('zh-CN', options);
+                const formattedEnd = endDate.toLocaleString('zh-CN', endOptions);
+                
+                meetingTimeDisplay.textContent = `${formattedStart}-${formattedEnd}`;
+            };
+            
+            // 监听会议时间变化
+            meetingTimePicker.addEventListener('change', () => {
+                if (meetingTimePicker.value) {
+                    formatMeetingTime(meetingTimePicker.value);
+                    const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                    const meetingKey = `meetingTime_week${weekNumber}`;
+                    localStorage.setItem(meetingKey, meetingTimePicker.value);
+                }
+            });
+            
+            // 同步周数编辑
+            meetingWeekElements[0].addEventListener('input', () => {
+                meetingWeekElements[1].textContent = meetingWeekElements[0].textContent;
+                // 周数变化时重新加载相关数据
+                reloadWeekData();
+            });
+            
+            meetingWeekElements[1].addEventListener('input', () => {
+                meetingWeekElements[0].textContent = meetingWeekElements[1].textContent;
+                // 周数变化时重新加载相关数据
+                reloadWeekData();
+            });
+            
+            // 重新加载当周数据
+            const reloadWeekData = () => {
+                localStorage.setItem('meetingWeek', meetingWeekElements[0].textContent);
+                setDefaultDeadline();
+                setDefaultMeetingTime();
+                setupFileUpload(); // 重新加载文件列表
+                updateStudentStatusDisplay(); // 重新加载提交状态
+                setupStudentSelection(); // 重新检查学生选择状态
+            };
+            
+            // 保存会议信息
+            saveMeetingInfoBtn.addEventListener('click', () => {
+                // 保存周数
+                localStorage.setItem('meetingWeek', meetingWeekElements[0].textContent);
+                
+                // 保存截止时间
+                if (deadlinePicker.value) {
+                    const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                    const deadlineKey = `submissionDeadline_week${weekNumber}`;
+                    localStorage.setItem(deadlineKey, deadlinePicker.value);
+                }
+                
+                showSaveNotification();
+            });
+            
+            // 编辑区域功能
+            editButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const section = button.getAttribute('data-section');
+                    const editBtn = document.querySelector(`.edit-section-btn[data-section="${section}"]`);
+                    const saveBtn = document.querySelector(`.save-section-btn[data-section="${section}"]`);
+                    
+                    if (section === 'meeting') {
+                        // 会议安排编辑 - 显示时间选择器
+                        meetingTimePicker.classList.remove('hidden');
+                        meetingTimeDisplay.classList.remove('hidden');
+                    }
+                    
+                    const editableItems = document.querySelectorAll(`#${section === 'meeting' ? 'meeting-details:not(.editable-item:first-child), #meeting-agenda' : `report-${section}`} .editable-item span`);
+                    
+                    // 切换编辑状态
+                    editableItems.forEach(item => {
+                        item.contentEditable = item.isContentEditable ? "false" : "true";
+                        if (item.isContentEditable) {
+                            item.classList.add('editable-active', 'px-1', 'rounded');
+                            item.focus();
+                        } else {
+                            item.classList.remove('editable-active', 'px-1', 'rounded');
+                        }
+                    });
+                    
+                    // 切换按钮显示
+                    editBtn.classList.toggle('hidden');
+                    saveBtn.classList.toggle('hidden');
+                });
+            });
+            
+            // 保存区域内容
+            saveButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const section = button.getAttribute('data-section');
+                    const editBtn = document.querySelector(`.edit-section-btn[data-section="${section}"]`);
+                    const saveBtn = document.querySelector(`.save-section-btn[data-section="${section}"]`);
+                    
+                    // 保存会议时间
+                    if (section === 'meeting' && meetingTimePicker.value) {
+                        const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                        const meetingKey = `meetingTime_week${weekNumber}`;
+                        localStorage.setItem(meetingKey, meetingTimePicker.value);
+                    }
+                    
+                    const editableItems = document.querySelectorAll(`#${section === 'meeting' ? 'meeting-details:not(.editable-item:first-child), #meeting-agenda' : `report-${section}`} .editable-item span`);
+                    
+                    // 保存内容到本地存储
+                    saveSectionContent(section);
+                    
+                    // 切换编辑状态
+                    editableItems.forEach(item => {
+                        item.contentEditable = "false";
+                        item.classList.remove('editable-active', 'px-1', 'rounded');
+                    });
+                    
+                    // 切换按钮显示
+                    editBtn.classList.toggle('hidden');
+                    saveBtn.classList.toggle('hidden');
+                    
+                    showSaveNotification();
+                });
+            });
+            
+            // 添加新项
+            addItemButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const section = button.getAttribute('data-section');
+                    const list = section === 'requirements' ? 
+                                 document.getElementById('report-requirements') : 
+                                 document.getElementById('meeting-agenda');
+                    
+                    if (section === 'requirements') {
+                        // 添加新的汇报要求
+                        const newItem = document.createElement('li');
+                        newItem.className = 'flex items-start editable-item';
+                        newItem.innerHTML = `
+                            <i class="fa fa-check-circle text-secondary mt-1 mr-2"></i>
+                            <span contenteditable="true" class="editable-active px-1 rounded">新的汇报要求</span>
+                        `;
+                        list.appendChild(newItem);
+                        
+                        // 自动进入编辑模式
+                        const editBtn = document.querySelector(`.edit-section-btn[data-section="requirements"]`);
+                        const saveBtn = document.querySelector(`.save-section-btn[data-section="requirements"]`);
+                        editBtn.click(); // 触发编辑模式
+                        
+                        // 聚焦到新添加的项
+                        newItem.querySelector('span').focus();
+                    } else if (section === 'agenda') {
+                        // 添加新的会议议程
+                        const itemCount = list.children.length + 1;
+                        const newItem = document.createElement('li');
+                        newItem.className = 'flex items-start editable-item';
+                        newItem.innerHTML = `
+                            <span class="text-primary mr-2">${itemCount}.</span>
+                            <span contenteditable="true" class="editable-active px-1 rounded">新的会议议程</span>
+                        `;
+                        list.appendChild(newItem);
+                        
+                        // 自动进入编辑模式
+                        const editBtn = document.querySelector(`.edit-section-btn[data-section="meeting"]`);
+                        const saveBtn = document.querySelector(`.save-section-btn[data-section="meeting"]`);
+                        editBtn.click(); // 触发编辑模式
+                        
+                        // 聚焦到新添加的项
+                        newItem.querySelector('span').focus();
+                    }
+                });
+            });
+            
+            // 关闭保存提示
+            closeNotification.addEventListener('click', () => {
+                saveNotification.classList.add('hidden');
+            });
+            
+            // 显示保存提示
+            function showSaveNotification() {
+                saveNotification.classList.remove('hidden');
+                // 3秒后自动隐藏
+                setTimeout(() => {
+                    saveNotification.classList.add('hidden');
+                }, 3000);
+            }
+            
+            // 保存区域内容到本地存储
+            function saveSectionContent(section) {
+                const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                
+                if (section === 'requirements') {
+                    const requirementsKey = `reportRequirements_week${weekNumber}`;
+                    const items = [];
+                    document.querySelectorAll('#report-requirements .editable-item span').forEach(span => {
+                        items.push(span.textContent);
+                    });
+                    localStorage.setItem(requirementsKey, JSON.stringify(items));
+                } else if (section === 'meeting') {
+                    // 保存会议详情
+                    const meetingDetailsKey = `meetingDetails_week${weekNumber}`;
+                    const meetingDetails = {
+                        time: meetingTimeDisplay.textContent,
+                        location: document.querySelector('#meeting-details .editable-item:last-child span').textContent,
+                        agenda: []
+                    };
+                    
+                    // 保存会议议程
+                    document.querySelectorAll('#meeting-agenda .editable-item span').forEach(span => {
+                        meetingDetails.agenda.push(span.textContent);
+                    });
+                    
+                    localStorage.setItem(meetingDetailsKey, JSON.stringify(meetingDetails));
+                }
+            }
+            
+            // 从本地存储加载区域内容
+            function loadSectionContent() {
+                const weekNumber = document.getElementById('meeting-week').textContent.match(/第(\d+)周/)[1];
+                
+                // 加载汇报要求
+                const requirementsKey = `reportRequirements_week${weekNumber}`;
+                const savedRequirements = localStorage.getItem(requirementsKey);
+                if (savedRequirements) {
+                    const requirements = JSON.parse(savedRequirements);
+                    const list = document.getElementById('report-requirements');
+                    list.innerHTML = '';
+                    
+                    requirements.forEach(req => {
+                        const item = document.createElement('li');
+                        item.className = 'flex items-start editable-item';
+                        item.innerHTML = `
+                            <i class="fa fa-check-circle text-secondary mt-1 mr-2"></i>
+                            <span contenteditable="false">${req}</span>
+                        `;
+                        list.appendChild(item);
+                    });
+                }
+                
+                // 加载会议详情
+                const meetingDetailsKey = `meetingDetails_week${weekNumber}`;
+                const savedMeetingDetails = localStorage.getItem(meetingDetailsKey);
+                if (savedMeetingDetails) {
+                    const meetingDetails = JSON.parse(savedMeetingDetails);
+                    
+                    // 更新会议地点
+                    document.querySelector('#meeting-details .editable-item:last-child span').textContent = meetingDetails.location;
+                    
+                    // 更新会议议程
+                    const agendaList = document.getElementById('meeting-agenda');
+                    agendaList.innerHTML = '';
+                    
+                    meetingDetails.agenda.forEach((item, index) => {
+                        const agendaItem = document.createElement('li');
+                        agendaItem.className = 'flex items-start editable-item';
+                        agendaItem.innerHTML = `
+                            <span class="text-primary mr-2">${index + 1}.</span>
+                            <span contenteditable="false">${item}</span>
+                        `;
+                        agendaList.appendChild(agendaItem);
+                    });
+                }
+            }
+            
+            // 初始化
+            setDefaultDeadline();
+            setDefaultMeetingTime();
+            loadSectionContent();
+        };
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            setCurrentDate();
+            setupMobileMenu();
+            setupStudentSelection();
+            setupFileUpload();
+            setupEditableSections();
+            updateStudentStatusDisplay(); // 初始化提交状态显示
+            
+            // 监听存储事件，实现多标签页间的实时同步
+            window.addEventListener('storage', () => {
+                updateStudentStatusDisplay(true);
+                setupFileUpload();
+                const selectedStudentId = localStorage.getItem('selectedStudentId');
+                if (selectedStudentId) {
+                    checkStudentSubmittedStatus(selectedStudentId);
+                }
+            });
+            
+            // 滚动时导航栏效果
+            window.addEventListener('scroll', () => {
+                const header = document.querySelector('header');
+                if (window.scrollY > 10) {
+                    header.classList.add('py-2', 'shadow');
+                    header.classList.remove('py-3', 'shadow-md');
+                } else {
+                    header.classList.add('py-3', 'shadow-md');
+                    header.classList.remove('py-2', 'shadow');
+                }
+            });
+        });
+    </script>
+</body></html>
+    
